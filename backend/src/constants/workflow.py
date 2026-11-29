@@ -17,3 +17,11 @@ class RunStatus(StrEnum):
 class Decision(StrEnum):
     APPROVED = 'approved'
     REJECTED = 'rejected'
+
+
+class RangeStatus(StrEnum):
+    COMPLETED = 'completed'
+    FAILED = 'failed'
+    APPROVED = 'approved'
+    REJECTED = 'rejected'
+

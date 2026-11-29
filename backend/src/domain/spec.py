@@ -26,6 +26,28 @@ PARAMETERS = {
 }
 EXAMPLE_OPTIONS = {name: rule["default"] for name, rule in PARAMETERS.items()}
 
+# 反复过筛台账：同一校准批在同一台用不同筛网多次过筛，重叠筛段的报数来自同一堆珠，
+# 因此各次过筛在同一筛孔上的累计报数必须一致；读数行给出待分档批的上报读数。
+RANGE_COLUMNS = ("stage", "bench", "batch", "pass_id", "sample_id",
+                 "lower_um", "upper_um", "bead_count", "d50_um", "source")
+SIEVE, READING = "sieve", "reading"
+ORIGINAL, LATE, MEASURED = "original", "late", "measured"
+
+RANGE_PARAMETERS = {
+    "fine_cut_um": PARAMETERS["fine_cut_um"],
+    "coarse_cut_um": PARAMETERS["coarse_cut_um"],
+}
+RANGE_EXAMPLE_OPTIONS = {name: rule["default"] for name, rule in RANGE_PARAMETERS.items()}
+
+RANGE_PROJECT = {
+    "id": "yangyang-bead-quantiles-ranges",
+    "title": "蚀刻磨料玻璃珠反复过筛换算范围",
+    "direction": "反复过筛累计锚点区间换算",
+    "method": "累计报数约束下的分位区间与逐档复筛",
+    "entities": "反复过筛台账、换算范围、复筛单",
+    "dataset_name": "yangyang-bead-quantiles-ranges-demo",
+}
+
 
 def validate_options(options: dict) -> dict[str, float]:
     if not isinstance(options, dict):

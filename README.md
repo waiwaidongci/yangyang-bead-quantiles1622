@@ -69,3 +69,20 @@ python3 -c 'import json,sys; print(json.dumps({"name":"验收回导台账","csv"
 7. 08:50，负责人在 `GET /api/audit` 核对导入、排队、执行、完成及复核状态。
 
 状态和角色集中在 `backend/src/constants/workflow.py`，由 API schema、服务和数据表引用。项目模型在 `backend/src/domain`，依次包含数据契约、演示采样、行校验、拟合、评估和业务决策。项目首次在容器数据库运行时由 `backend/migrations/bootstrap.py` 建表。用 `docker compose down` 停止，演示验收完成后可用 `docker compose down -v --remove-orphans` 移除演示卷。
+
+## 反复过筛的换算范围与复筛单
+
+在同一校准批上，各台用不同筛网反复过筛，重叠筛段的报数来自同一堆珠，累计报数
+必须一致。`/api/ranges` 提供区间换算分档：合并各次过筛的累计锚点，求每条待校准台
+读数在参考台上允许的换算范围；跨档或算不出就开复筛单，晚到补筛收窄到单档且尚未
+被参考台接单时撤单并按换算定档，已接单的仍等实测。完整口径见
+[BUSINESS.md](BUSINESS.md)「反复过筛的换算范围与复筛单」。
+
+1. `GET /api/ranges/spec` 取台账 CSV 列（`stage,bench,batch,pass_id,sample_id,lower_um,upper_um,bead_count,d50_um,source`）与参数；`GET /api/ranges/demo.csv`、`/demo-late.csv` 取演示台账与晚到补筛。
+2. `POST /api/ranges/datasets` 导入台账；`GET /api/ranges/datasets/{id}` 分页查看行。
+3. `POST /api/ranges` 以 `dataset_id`、`label`、可选 `settings` 提交分档运行，同步返回逐条状态、换算范围与复筛单。
+4. `POST /api/ranges/{id}/late-records` 追加晚到补筛；`POST /api/ranges/{id}/orders/accept` 参考台接单；`POST /api/ranges/{id}/orders/measure` 登记实测 D50。
+5. 负责人 `POST /api/ranges/{id}/review` 复核通过后，`GET /api/ranges/{id}/export/{items|orders|anchors}` 下载分档单（逐条带定档依据）、复筛单与锚点表。
+
+补筛与接单都追加到运行的事件表，按自增事件序号（实际入账顺序）重算。领域与接口
+用例在 `backend/tests`，运行 `cd backend && python3 -m pytest tests/`。
